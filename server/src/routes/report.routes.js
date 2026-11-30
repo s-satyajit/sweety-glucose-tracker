@@ -1,9 +1,11 @@
 import { Router } from "express";
+
 import {
   daily,
   monthToDate,
   monthly,
 } from "../controllers/report.controller.js";
+
 import { authenticate } from "../middleware/auth.middleware.js";
 import { verifyOrigin } from "../middleware/origin.middleware.js";
 

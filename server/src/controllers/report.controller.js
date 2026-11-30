@@ -1,16 +1,13 @@
-import { z } from "zod";
+import { reportQuerySchema } from "../validators/report.validator.js";
+
 import {
-  getDailyReport,
-  getMonthToDateReport,
-  getMonthlyReport,
+  generateDailyReport,
+  generateMonthToDateReport,
+  generateMonthlyReport,
 } from "../services/report.service.js";
 
-const dateQuerySchema = z.object({
-  date: z.string().min(1, "Please provide a date."),
-});
-
-function validateDateQuery(req, res) {
-  const validation = dateQuerySchema.safeParse(req.query);
+function validateQuery(req, res) {
+  const validation = reportQuerySchema.safeParse(req.query);
 
   if (!validation.success) {
     res.status(400).json({
@@ -22,15 +19,18 @@ function validateDateQuery(req, res) {
     return null;
   }
 
-  return validation.data.date;
+  return validation.data;
 }
 
 export async function daily(req, res, next) {
   try {
-    const date = validateDateQuery(req, res);
-    if (!date) return;
+    const query = validateQuery(req, res);
+    if (!query) return;
 
-    const report = await getDailyReport(req.user.id, date);
+    const report = await generateDailyReport(
+      req.user.id,
+      query.date
+    );
 
     return res.status(200).json({
       success: true,
@@ -43,10 +43,13 @@ export async function daily(req, res, next) {
 
 export async function monthToDate(req, res, next) {
   try {
-    const date = validateDateQuery(req, res);
-    if (!date) return;
+    const query = validateQuery(req, res);
+    if (!query) return;
 
-    const report = await getMonthToDateReport(req.user.id, date);
+    const report = await generateMonthToDateReport(
+      req.user.id,
+      query.date
+    );
 
     return res.status(200).json({
       success: true,
@@ -59,7 +62,13 @@ export async function monthToDate(req, res, next) {
 
 export async function monthly(req, res, next) {
   try {
-    const report = await getMonthlyReport(req.user.id);
+    const query = validateQuery(req, res);
+    if (!query) return;
+
+    const report = await generateMonthlyReport(
+      req.user.id,
+      query.date
+    );
 
     return res.status(200).json({
       success: true,

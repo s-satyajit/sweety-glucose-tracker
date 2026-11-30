@@ -1,112 +1,98 @@
 import AppError from "../utils/AppError.js";
+
 import { getDatabaseToday } from "../repositories/reading.repository.js";
+
 import {
-  getReadingStats,
-  getDailyReadings,
-  getPreviousMonthRange,
+  getDailyReport,
+  getPeriodReport,
 } from "../repositories/report.repository.js";
 
-function getNextDate(date) {
-  const result = new Date(`${date}T00:00:00.000Z`);
-  result.setUTCDate(result.getUTCDate() + 1);
-  return result.toISOString().slice(0, 10);
+function normalizeReport(report) {
+  return {
+    highest: report.highest,
+    lowest: report.lowest,
+    average: report.average,
+    count: report.count,
+  };
 }
 
-function getFirstDayOfMonth(date) {
-  return `${date.slice(0, 7)}-01`;
-}
-
-async function validateSelectedDate(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new AppError("Please provide a valid date.", 400, "INVALID_DATE");
-  }
-
-  const parsedDate = new Date(`${date}T00:00:00.000Z`);
-
-  if (
-    Number.isNaN(parsedDate.getTime()) ||
-    parsedDate.toISOString().slice(0, 10) !== date
-  ) {
-    throw new AppError("Please provide a valid date.", 400, "INVALID_DATE");
-  }
-
+async function resolveReportDate(date) {
+  const selectedDate = date || await getDatabaseToday();
   const today = await getDatabaseToday();
 
-  if (date > today) {
+  if (selectedDate > today) {
     throw new AppError(
       "Date cannot be in the future.",
       400,
       "FUTURE_DATE"
     );
   }
+
+  return selectedDate;
 }
 
-function formatStats(stats) {
+export async function generateDailyReport(userId, date) {
+  const selectedDate = await resolveReportDate(date);
+
+  const report = await getDailyReport(userId, selectedDate);
+
   return {
-    highest: stats.highest,
-    lowest: stats.lowest,
-    average:
-      stats.average === null ? null : Number(stats.average),
-    count: stats.count,
+    type: "DAILY",
+    date: selectedDate,
+    ...normalizeReport(report),
+    readings: report.readings,
   };
 }
 
-export async function getDailyReport(userId, date) {
-  await validateSelectedDate(date);
+export async function generateMonthToDateReport(userId, date) {
+  const selectedDate = await resolveReportDate(date);
 
-  const endDate = getNextDate(date);
+  const startDate = `${selectedDate.slice(0, 7)}-01`;
 
-  const [stats, readings] = await Promise.all([
-    getReadingStats(userId, date, endDate),
-    getDailyReadings(userId, date),
-  ]);
+  const report = await getPeriodReport(
+    userId,
+    startDate,
+    selectedDate
+  );
 
   return {
-    period: {
-      type: "daily",
-      start_date: date,
-      end_date: date,
-    },
-    stats: formatStats(stats),
-    readings,
+    type: "MONTH_TO_DATE",
+    start_date: startDate,
+    end_date: selectedDate,
+    ...normalizeReport(report),
   };
 }
 
-export async function getMonthToDateReport(userId, date) {
-  await validateSelectedDate(date);
+export async function generateMonthlyReport(userId, date) {
+  const selectedDate = await resolveReportDate(date);
 
-  const startDate = getFirstDayOfMonth(date);
-  const endDate = getNextDate(date);
+  const year = Number(selectedDate.slice(0, 4));
+  const month = Number(selectedDate.slice(5, 7));
 
-  const stats = await getReadingStats(userId, startDate, endDate);
+  const previousMonthDate = new Date(
+    Date.UTC(year, month - 2, 1)
+  );
+
+  const startDate = previousMonthDate
+    .toISOString()
+    .slice(0, 10);
+
+  const endDate = new Date(
+    Date.UTC(year, month - 1, 0)
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  const report = await getPeriodReport(
+    userId,
+    startDate,
+    endDate
+  );
 
   return {
-    period: {
-      type: "month_to_date",
-      start_date: startDate,
-      end_date: date,
-    },
-    stats: formatStats(stats),
+    type: "MONTHLY",
+    start_date: startDate,
+    end_date: endDate,
+    ...normalizeReport(report),
   };
-}
-
-export async function getMonthlyReport(userId) {
-  const { start_date, end_date } = await getPreviousMonthRange();
-
-  const stats = await getReadingStats(userId, start_date, end_date);
-
-  return {
-    period: {
-      type: "monthly",
-      start_date,
-      end_date: getPreviousDay(end_date),
-    },
-    stats: formatStats(stats),
-  };
-}
-
-function getPreviousDay(date) {
-  const result = new Date(`${date}T00:00:00.000Z`);
-  result.setUTCDate(result.getUTCDate() - 1);
-  return result.toISOString().slice(0, 10);
 }
