@@ -1,13 +1,30 @@
 # Sweety - Blood Glucose Tracker
 
-Blood glucose tracking application where users can add, manage and track their daily glucose readings.
+A blood glucose tracking application where users can add, manage and track their daily glucose readings.
 
-## Tech Stack
+**Live Application:** [Sweety - Blood Glucose Tracker](https://sweety-blood-glucose-tracker-eight.vercel.app/login)
 
-- **Frontend:** React, TypeScript, Tailwind CSS, Recharts
-- **Backend:** Node.js, Express, TypeScript
-- **Database:** PostgreSQL
-- **Authentication:** JWT, bcrypt
+## Screenshots
+
+### Dashboard
+View glucose statistics, daily summaries and trends from one place.
+
+![Sweety Dashboard](docs/screenshots/dashboard.jpg)
+
+### Authentication
+Secure user registration and login.
+
+![Sweety Login](docs/screenshots/login.jpg)
+
+### Glucose Readings
+Add, edit and delete readings across four daily slots.
+
+![Sweety Readings](docs/screenshots/readings.jpg)
+
+### Reports
+View daily, monthly and month-to-date glucose reports.
+
+![Sweety Reports](docs/screenshots/reports.jpg)
 
 ## Features
 
@@ -17,6 +34,13 @@ Blood glucose tracking application where users can add, manage and track their d
 - Daily, monthly and month-to-date reports
 - Dashboard with glucose statistics and charts
 - Input validation and user-specific data
+
+## Tech Stack
+
+- **Frontend:** React, TypeScript, Tailwind CSS, Recharts
+- **Backend:** Node.js, Express, TypeScript
+- **Database:** PostgreSQL
+- **Authentication:** JWT, bcrypt
 
 ## Setup
 
@@ -63,8 +87,8 @@ Open `http://localhost:5173` in your browser.
 
 ## Demo Account
 
-- Email: `demo@sweety.local`
-- Password: `DemoPass123!`
+- **Email:** `demo@sweety.local`
+- **Password:** `DemoPass123!`
 
 ## Testing
 
