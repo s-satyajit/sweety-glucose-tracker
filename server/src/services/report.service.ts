@@ -7,7 +7,7 @@ import {
   getPeriodReport,
 } from "../repositories/report.repository.js";
 
-function normalizeReport(report) {
+function normalizeReport(report: { highest: number | null; lowest: number | null; average: number | null; count: number }) {
   return {
     highest: report.highest,
     lowest: report.lowest,
@@ -16,7 +16,7 @@ function normalizeReport(report) {
   };
 }
 
-async function resolveReportDate(date) {
+async function resolveReportDate(date?: string): Promise<string> {
   const selectedDate = date || await getDatabaseToday();
   const today = await getDatabaseToday();
 
@@ -31,7 +31,7 @@ async function resolveReportDate(date) {
   return selectedDate;
 }
 
-export async function generateDailyReport(userId, date) {
+export async function generateDailyReport(userId: string, date?: string) {
   const selectedDate = await resolveReportDate(date);
 
   const report = await getDailyReport(userId, selectedDate);
@@ -44,7 +44,7 @@ export async function generateDailyReport(userId, date) {
   };
 }
 
-export async function generateMonthToDateReport(userId, date) {
+export async function generateMonthToDateReport(userId: string, date?: string) {
   const selectedDate = await resolveReportDate(date);
 
   const startDate = `${selectedDate.slice(0, 7)}-01`;
@@ -63,7 +63,7 @@ export async function generateMonthToDateReport(userId, date) {
   };
 }
 
-export async function generateMonthlyReport(userId, date) {
+export async function generateMonthlyReport(userId: string, date?: string) {
   const selectedDate = await resolveReportDate(date);
 
   const year = Number(selectedDate.slice(0, 4));

@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from "express";
 import {
   registerUser,
   loginUser,
@@ -14,12 +15,12 @@ const COOKIE_NAME = "access_token";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
+  sameSite: "lax" as const,
   path: "/",
   maxAge: 24 * 60 * 60 * 1000,
 };
 
-export async function register(req, res, next) {
+export async function register(req: Request, res: Response, next: NextFunction) {
   try {
     const validation = registerSchema.safeParse(req.body);
 
@@ -40,12 +41,12 @@ export async function register(req, res, next) {
       message: "Account created successfully.",
       data: { user },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function login(req, res, next) {
+export async function login(req: Request, res: Response, next: NextFunction) {
   try {
     const validation = loginSchema.safeParse(req.body);
 
@@ -66,12 +67,12 @@ export async function login(req, res, next) {
       message: "Login successful.",
       data: { user },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function me(req, res, next) {
+export async function me(req: Request, res: Response, next: NextFunction) {
   try {
     const user = await getAuthenticatedUser(req.user.id);
 
@@ -79,12 +80,12 @@ export async function me(req, res, next) {
       success: true,
       data: { user },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export function logout(req, res) {
+export function logout(req: Request, res: Response) {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

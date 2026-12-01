@@ -11,7 +11,10 @@ import AppError from "../utils/AppError.js";
 
 const SALT_ROUNDS = 12;
 
-function generateToken(user) {
+interface Credentials { email: string; password: string }
+interface Registration extends Credentials { name: string }
+
+function generateToken(user: { id: string }): string {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error("JWT_SECRET must contain at least 32 characters.");
   }
@@ -19,11 +22,11 @@ function generateToken(user) {
   return jwt.sign(
     { sub: String(user.id) },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
+    { expiresIn: (process.env.JWT_EXPIRES_IN || "1d") as jwt.SignOptions["expiresIn"] }
   );
 }
 
-export async function registerUser({ name, email, password }) {
+export async function registerUser({ name, email, password }: Registration) {
   const normalizedEmail = email.toLowerCase();
 
   const existingUser = await findUserByEmail(normalizedEmail);
@@ -46,8 +49,8 @@ export async function registerUser({ name, email, password }) {
       email: normalizedEmail,
       passwordHash,
     });
-  } catch (error) {
-    if (error.code === "23505") {
+  } catch (error: unknown) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
       throw new AppError(
         "An account with this email already exists.",
         409,
@@ -64,7 +67,7 @@ export async function registerUser({ name, email, password }) {
   };
 }
 
-export async function loginUser({ email, password }) {
+export async function loginUser({ email, password }: Credentials) {
   const normalizedEmail = email.toLowerCase();
 
   const user = await findUserByEmail(normalizedEmail);
@@ -101,7 +104,7 @@ export async function loginUser({ email, password }) {
   };
 }
 
-export async function getAuthenticatedUser(userId) {
+export async function getAuthenticatedUser(userId: string) {
   const user = await findUserById(userId);
 
   if (!user) {

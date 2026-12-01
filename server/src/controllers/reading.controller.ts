@@ -1,3 +1,5 @@
+import type { Request, Response, NextFunction } from "express";
+
 import {
   createReadingSchema,
   updateReadingSchema,
@@ -12,11 +14,15 @@ import {
   removeReading,
 } from "../services/reading.service.js";
 
-function validateId(id) {
+function validateId(id: unknown) {
+  if (typeof id !== "string") {
+    return null;
+  }
+
   return readingIdSchema.safeParse(id);
 }
 
-export async function create(req, res, next) {
+export async function create(req: Request, res: Response, next: NextFunction) {
   try {
     const validation = createReadingSchema.safeParse(req.body);
 
@@ -38,12 +44,12 @@ export async function create(req, res, next) {
       message: "Reading added successfully.",
       data: { reading },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function list(req, res, next) {
+export async function list(req: Request, res: Response, next: NextFunction) {
   try {
     const readings = await getAllReadings(req.user.id);
 
@@ -51,16 +57,16 @@ export async function list(req, res, next) {
       success: true,
       data: { readings },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function getOne(req, res, next) {
+export async function getOne(req: Request, res: Response, next: NextFunction) {
   try {
     const idValidation = validateId(req.params.id);
 
-    if (!idValidation.success) {
+    if (!idValidation || !idValidation.success) {
       return res.status(400).json({
         success: false,
         message: "Invalid reading ID.",
@@ -77,16 +83,16 @@ export async function getOne(req, res, next) {
       success: true,
       data: { reading },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function update(req, res, next) {
+export async function update(req: Request, res: Response, next: NextFunction) {
   try {
     const idValidation = validateId(req.params.id);
 
-    if (!idValidation.success) {
+    if (!idValidation || !idValidation.success) {
       return res.status(400).json({
         success: false,
         message: "Invalid reading ID.",
@@ -115,16 +121,16 @@ export async function update(req, res, next) {
       message: "Reading updated successfully.",
       data: { reading },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function remove(req, res, next) {
+export async function remove(req: Request, res: Response, next: NextFunction) {
   try {
     const idValidation = validateId(req.params.id);
 
-    if (!idValidation.success) {
+    if (!idValidation || !idValidation.success) {
       return res.status(400).json({
         success: false,
         message: "Invalid reading ID.",
@@ -138,7 +144,7 @@ export async function remove(req, res, next) {
       success: true,
       message: "Reading deleted successfully.",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }

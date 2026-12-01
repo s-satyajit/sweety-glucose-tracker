@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from "express";
 import { reportQuerySchema } from "../validators/report.validator.js";
 
 import {
@@ -6,7 +7,7 @@ import {
   generateMonthlyReport,
 } from "../services/report.service.js";
 
-function validateQuery(req, res) {
+function validateQuery(req: Request, res: Response) {
   const validation = reportQuerySchema.safeParse(req.query);
 
   if (!validation.success) {
@@ -22,7 +23,7 @@ function validateQuery(req, res) {
   return validation.data;
 }
 
-export async function daily(req, res, next) {
+export async function daily(req: Request, res: Response, next: NextFunction) {
   try {
     const query = validateQuery(req, res);
     if (!query) return;
@@ -36,12 +37,12 @@ export async function daily(req, res, next) {
       success: true,
       data: { report },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function monthToDate(req, res, next) {
+export async function monthToDate(req: Request, res: Response, next: NextFunction) {
   try {
     const query = validateQuery(req, res);
     if (!query) return;
@@ -55,12 +56,12 @@ export async function monthToDate(req, res, next) {
       success: true,
       data: { report },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }
 
-export async function monthly(req, res, next) {
+export async function monthly(req: Request, res: Response, next: NextFunction) {
   try {
     const query = validateQuery(req, res);
     if (!query) return;
@@ -74,7 +75,7 @@ export async function monthly(req, res, next) {
       success: true,
       data: { report },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }

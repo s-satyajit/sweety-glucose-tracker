@@ -5,7 +5,7 @@ const slots = [
   "AFTER_BREAKFAST",
   "AFTER_LUNCH",
   "AFTER_DINNER",
-];
+] as const;
 
 const dateSchema = z.string().refine((value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -51,3 +51,7 @@ export const readingIdSchema = z.string().regex(
   /^[1-9]\d*$/,
   "Invalid reading ID."
 );
+
+export type ReadingSlot = z.infer<typeof slotSchema>;
+export type CreateReadingInput = z.infer<typeof createReadingSchema>;
+export type UpdateReadingInput = z.infer<typeof updateReadingSchema>;

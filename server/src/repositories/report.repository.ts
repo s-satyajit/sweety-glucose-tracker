@@ -1,7 +1,14 @@
 import { pool } from "../config/database.js";
 
-export async function getDailyReport(userId, date) {
-  const result = await pool.query(
+export interface ReportSummary {
+  count: number;
+  highest: number | null;
+  lowest: number | null;
+  average: number | null;
+}
+
+export async function getDailyReport(userId: string, date: string) {
+  const result = await pool.query<ReportSummary>(
     `
       SELECT
         COUNT(*)::int AS count,
@@ -19,7 +26,7 @@ export async function getDailyReport(userId, date) {
     `
       SELECT
         id,
-        reading_date,
+        reading_date::text AS reading_date,
         slot,
         value,
         created_at,
@@ -44,8 +51,12 @@ export async function getDailyReport(userId, date) {
   };
 }
 
-export async function getPeriodReport(userId, startDate, endDate) {
-  const result = await pool.query(
+export async function getPeriodReport(
+  userId: string,
+  startDate: string,
+  endDate: string
+): Promise<ReportSummary> {
+  const result = await pool.query<ReportSummary>(
     `
       SELECT
         COUNT(*)::int AS count,

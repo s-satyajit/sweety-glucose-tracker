@@ -1,15 +1,11 @@
 import dotenv from "dotenv";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { pool } from "../src/config/database.js";
 
 dotenv.config();
 
-const currentFile = fileURLToPath(import.meta.url);
-const currentDirectory = path.dirname(currentFile);
-
-async function migrate() {
+async function migrate(): Promise<void> {
   const client = await pool.connect();
 
   try {
@@ -21,10 +17,8 @@ async function migrate() {
       )
     `);
 
-    const migrationDirectory = path.join(
-      currentDirectory,
-      "migrations"
-    );
+    // Resolve from the server package directory in both tsx and compiled runs.
+    const migrationDirectory = path.resolve(process.cwd(), "database", "migrations");
 
     const files = (await fs.readdir(migrationDirectory))
       .filter((file) => file.endsWith(".sql"))
@@ -72,7 +66,7 @@ async function migrate() {
   }
 }
 
-migrate().catch((error) => {
-  console.error("Migration failed:", error.message);
+migrate().catch((error: unknown) => {
+  console.error("Migration failed:", error);
   process.exitCode = 1;
 });

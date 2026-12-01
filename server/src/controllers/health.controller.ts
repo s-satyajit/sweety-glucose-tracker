@@ -1,6 +1,7 @@
+import type { Request, Response, NextFunction } from "express";
 import { checkDatabaseConnection } from "../config/database.js";
 
-export async function getHealth(req, res, next) {
+export async function getHealth(req: Request, res: Response, next: NextFunction) {
   try {
     await checkDatabaseConnection();
 
@@ -12,7 +13,7 @@ export async function getHealth(req, res, next) {
         database: "connected",
       },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     next(error);
   }
 }

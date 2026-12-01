@@ -1,3 +1,4 @@
+
 import pg from "pg";
 import dotenv from "dotenv";
 
@@ -11,7 +12,7 @@ const requiredVariables = [
   "DB_NAME",
   "DB_USER",
   "DB_PASSWORD",
-];
+] as const;
 
 for (const variable of requiredVariables) {
   if (!process.env[variable]) {
@@ -19,6 +20,11 @@ for (const variable of requiredVariables) {
       `Missing required environment variable: ${variable}`
     );
   }
+}
+
+interface DatabaseHealthRow {
+  current_time: Date;
+  database_name: string;
 }
 
 export const pool = new Pool({
@@ -37,13 +43,14 @@ export const pool = new Pool({
       : false,
 });
 
-pool.on("error", (error) => {
+pool.on("error", (error: Error) => {
   console.error("Unexpected PostgreSQL pool error:", error);
 });
 
-export async function checkDatabaseConnection() {
-  const result = await pool.query(
-    "SELECT NOW() AS current_time, current_database() AS database_name"
+export async function checkDatabaseConnection(): Promise<DatabaseHealthRow> {
+  const result = await pool.query<DatabaseHealthRow>(
+    `SELECT NOW() AS current_time,
+            current_database() AS database_name`
   );
 
   return result.rows[0];

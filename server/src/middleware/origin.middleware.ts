@@ -1,6 +1,7 @@
+import type { Request, Response, NextFunction } from "express";
 import AppError from "../utils/AppError.js";
 
-export function verifyOrigin(req, res, next) {
+export function verifyOrigin(req: Request, res: Response, next: NextFunction) {
   const origin = req.get("Origin");
   const allowedOrigin =
     process.env.CLIENT_URL || "http://localhost:5173";

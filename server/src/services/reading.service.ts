@@ -1,5 +1,11 @@
 import AppError from "../utils/AppError.js";
 
+import type {
+  ReadingSlot,
+  CreateReadingInput,
+  UpdateReadingInput,
+} from "../validators/reading.validator.js";
+
 import {
   getDatabaseToday,
   findReadingBySlot,
@@ -11,14 +17,14 @@ import {
   deleteReadingById,
 } from "../repositories/reading.repository.js";
 
-const SLOT_LABELS = {
+const SLOT_LABELS: Record<ReadingSlot, string> = {
   MORNING: "Morning",
   AFTER_BREAKFAST: "After breakfast",
   AFTER_LUNCH: "After lunch",
   AFTER_DINNER: "After dinner",
 };
 
-async function validateDate(readingDate) {
+async function validateDate(readingDate: string): Promise<void> {
   const today = await getDatabaseToday();
 
   if (readingDate > today) {
@@ -31,18 +37,21 @@ async function validateDate(readingDate) {
 }
 
 async function validateSlotAvailability(
-  userId,
-  readingDate,
-  slot,
-  excludedReadingId = null
-) {
+  userId: string,
+  readingDate: string,
+  slot: ReadingSlot,
+  excludedReadingId: string | null = null
+): Promise<void> {
   const existing = await findReadingBySlot(
     userId,
     readingDate,
     slot
   );
 
-  if (existing && String(existing.id) !== String(excludedReadingId)) {
+  if (
+    existing &&
+    String(existing.id) !== String(excludedReadingId)
+  ) {
     throw new AppError(
       `You already have a ${SLOT_LABELS[slot]} reading for this date.`,
       409,
@@ -52,11 +61,14 @@ async function validateSlotAvailability(
 }
 
 async function validateDailyLimit(
-  userId,
-  readingDate,
-  excludedReadingId = null
-) {
-  const count = await countReadingsForDate(userId, readingDate);
+  userId: string,
+  readingDate: string,
+  excludedReadingId: string | null = null
+): Promise<void> {
+  const count = await countReadingsForDate(
+    userId,
+    readingDate
+  );
 
   if (excludedReadingId !== null) {
     const existing = await findReadingById(
@@ -64,8 +76,15 @@ async function validateDailyLimit(
       excludedReadingId
     );
 
-    if (existing && existing.reading_date === readingDate) {
-      return;
+    if (existing) {
+      const existingDate =
+        typeof existing.reading_date === "string"
+          ? existing.reading_date
+          : existing.reading_date.toISOString().slice(0, 10);
+
+      if (existingDate === readingDate) {
+        return;
+      }
     }
   }
 
@@ -78,8 +97,13 @@ async function validateDailyLimit(
   }
 }
 
-function handleDatabaseError(error) {
-  if (error.code === "23505") {
+function handleDatabaseError(error: unknown): never {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505"
+  ) {
     throw new AppError(
       "A reading already exists for this slot and date.",
       409,
@@ -90,14 +114,22 @@ function handleDatabaseError(error) {
   throw error;
 }
 
-export async function addReading(userId, data) {
+export async function addReading(
+  userId: string,
+  data: CreateReadingInput
+) {
   const { reading_date, slot, value } = data;
 
   await validateDate(reading_date);
 
-  await validateSlotAvailability(userId, reading_date, slot);
-
+  // Check the daily limit before checking duplicate slots.
   await validateDailyLimit(userId, reading_date);
+
+  await validateSlotAvailability(
+    userId,
+    reading_date,
+    slot
+  );
 
   try {
     return await insertReading({
@@ -106,16 +138,19 @@ export async function addReading(userId, data) {
       slot,
       value,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     handleDatabaseError(error);
   }
 }
 
-export async function getAllReadings(userId) {
+export async function getAllReadings(userId: string) {
   return findReadingsByUser(userId);
 }
 
-export async function getReading(userId, readingId) {
+export async function getReading(
+  userId: string,
+  readingId: string
+) {
   const reading = await findReadingById(userId, readingId);
 
   if (!reading) {
@@ -129,7 +164,11 @@ export async function getReading(userId, readingId) {
   return reading;
 }
 
-export async function editReading(userId, readingId, data) {
+export async function editReading(
+  userId: string,
+  readingId: string,
+  data: UpdateReadingInput
+) {
   const existing = await findReadingById(userId, readingId);
 
   if (!existing) {
@@ -140,27 +179,28 @@ export async function editReading(userId, readingId, data) {
     );
   }
 
-  const readingDate = data.reading_date ?? (
-    typeof existing.reading_date === "string"
+  const readingDate =
+    data.reading_date ??
+    (typeof existing.reading_date === "string"
       ? existing.reading_date
-      : existing.reading_date.toISOString().slice(0, 10)
-  );
+      : existing.reading_date.toISOString().slice(0, 10));
 
   const slot = data.slot ?? existing.slot;
   const value = data.value ?? existing.value;
 
   await validateDate(readingDate);
 
+  // Check the daily limit before checking duplicate slots.
+  await validateDailyLimit(
+    userId,
+    readingDate,
+    readingId
+  );
+
   await validateSlotAvailability(
     userId,
     readingDate,
     slot,
-    readingId
-  );
-
-  await validateDailyLimit(
-    userId,
-    readingDate,
     readingId
   );
 
@@ -172,13 +212,19 @@ export async function editReading(userId, readingId, data) {
       slot,
       value,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     handleDatabaseError(error);
   }
 }
 
-export async function removeReading(userId, readingId) {
-  const deleted = await deleteReadingById(userId, readingId);
+export async function removeReading(
+  userId: string,
+  readingId: string
+) {
+  const deleted = await deleteReadingById(
+    userId,
+    readingId
+  );
 
   if (!deleted) {
     throw new AppError(

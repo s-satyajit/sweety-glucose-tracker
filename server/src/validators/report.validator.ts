@@ -16,3 +16,5 @@ const dateSchema = z.string().refine((value) => {
 export const reportQuerySchema = z.object({
   date: dateSchema.optional(),
 });
+
+export type ReportQuery = z.infer<typeof reportQuerySchema>;

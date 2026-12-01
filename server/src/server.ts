@@ -3,6 +3,7 @@ dotenv.config();
 
 import app from "./app.js";
 import { pool, checkDatabaseConnection } from "./config/database.js";
+import type { Server } from "node:http";
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -10,10 +11,10 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error("PORT must be a valid port number.");
 }
 
-let server;
+let server: Server | undefined;
 let isShuttingDown = false;
 
-async function startServer() {
+async function startServer(): Promise<void> {
   try {
     await checkDatabaseConnection();
 
@@ -21,14 +22,14 @@ async function startServer() {
       console.log(`Sweety API running at http://localhost:${PORT}`);
       console.log("PostgreSQL connection verified.");
     });
-  } catch (error) {
-    console.error("Failed to start server:", error.message);
+  } catch (error: unknown) {
+    console.error("Failed to start server:", error);
     await pool.end();
     process.exitCode = 1;
   }
 }
 
-async function shutdown(signal) {
+async function shutdown(signal: NodeJS.Signals | string): Promise<void> {
   if (isShuttingDown) return;
 
   isShuttingDown = true;
@@ -40,7 +41,7 @@ async function shutdown(signal) {
     return;
   }
 
-  server.close(async (error) => {
+  server.close(async (error?: Error) => {
     if (error) {
       console.error("Error closing HTTP server:", error);
       process.exitCode = 1;
