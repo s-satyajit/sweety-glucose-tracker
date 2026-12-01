@@ -11,11 +11,12 @@ import {
 } from "../validators/auth.validator.js";
 
 const COOKIE_NAME = "access_token";
+const isProduction = process.env.NODE_ENV === "production";
 
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  secure: isProduction,
+  sameSite: isProduction ? ("none" as const) : ("lax" as const),
   path: "/",
   maxAge: 24 * 60 * 60 * 1000,
 };
@@ -88,8 +89,8 @@ export async function me(req: Request, res: Response, next: NextFunction) {
 export function logout(req: Request, res: Response) {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
     path: "/",
   });
 
