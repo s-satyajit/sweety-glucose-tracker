@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { isAxiosError } from "axios";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   deleteReading,
   getDailyReport,
@@ -130,7 +131,7 @@ export default function DashboardPage() {
   const summaryCards = [
     {
       label: "Total readings",
-      value: report?.count ?? 0,
+      value: report && report.readings.length > 0 ? report.count : "—",
       unit: "readings",
       icon: Activity,
     },
@@ -148,7 +149,7 @@ export default function DashboardPage() {
     },
     {
       label: "Average reading",
-      value: report?.average ?? "—",
+      value: report?.average?.toFixed(1) ?? "—",
       unit: "mg/dL",
       icon: CalendarDays,
     },
@@ -163,7 +164,7 @@ export default function DashboardPage() {
             Your glucose dashboard
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Monitor your readings and review your daily statistics.
+            Monitor the readings
           </p>
         </div>
 
@@ -209,12 +210,32 @@ export default function DashboardPage() {
             </div>
 
             <p className="mt-5 text-3xl font-bold text-slate-900">
-              {isLoading ? "..." : value}
+              {isLoading ? "…" : error ? "—" : value}
             </p>
             <p className="mt-1 text-xs text-slate-400">{unit}</p>
           </div>
         ))}
       </section>
+
+      {report && report.readings.length > 0 && !isLoading && !error && (
+        <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-5">
+            <h2 className="text-lg font-semibold text-slate-900">Reading trend</h2>
+            <p className="mt-1 text-sm text-slate-500">Your recorded values across the day, in mg/dL.</p>
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={report.readings.map((reading) => ({ slot: READING_SLOT_LABELS[reading.slot], value: reading.value }))} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="#edf1ed" />
+                <XAxis dataKey="slot" tick={{ fontSize: 11, fill: "#718078" }} tickLine={false} axisLine={false} />
+                <YAxis width={42} tick={{ fontSize: 11, fill: "#718078" }} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#e5eae6" }} formatter={(value) => [`${value} mg/dL`, "Glucose"]} />
+                <Line type="monotone" dataKey="value" stroke="#176b52" strokeWidth={2.5} dot={{ r: 4, fill: "#176b52" }} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-6 py-5">
@@ -253,7 +274,7 @@ export default function DashboardPage() {
               No readings for this date
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              There are no glucose readings recorded for this day.
+              No glucose readings
             </p>
           </div>
         ) : (

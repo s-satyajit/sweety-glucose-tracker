@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import AddReadingForm from "./AddReadingForm";
 import { deleteReading, getReadings } from "../../services/reading.service";
@@ -37,34 +37,48 @@ export default function ReadingsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const loadReadings = useCallback(async () => {
-    setIsLoading(true);
-    setError("");
+  useEffect(() => {
+    let isActive = true;
 
-    try {
-      const result = await getReadings();
-
-      const sortedReadings = [...result].sort((a, b) => {
-        const dateComparison = b.reading_date.localeCompare(a.reading_date);
-
-        if (dateComparison !== 0) {
-          return dateComparison;
+    getReadings()
+      .then((result) => {
+        if (!isActive) {
+          return;
         }
 
-        return a.slot.localeCompare(b.slot);
+        const sortedReadings = [...result].sort((a, b) => {
+          const dateComparison = b.reading_date.localeCompare(a.reading_date);
+
+          if (dateComparison !== 0) {
+            return dateComparison;
+          }
+
+          return a.slot.localeCompare(b.slot);
+        });
+
+        setReadings(sortedReadings);
+      })
+      .catch((err: unknown) => {
+        if (isActive) {
+          setError(getErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsLoading(false);
+        }
       });
 
-      setReadings(sortedReadings);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    return () => {
+      isActive = false;
+    };
+  }, [refreshKey]);
 
-  useEffect(() => {
-    void loadReadings();
-  }, [loadReadings, refreshKey]);
+  function refreshReadings() {
+    setIsLoading(true);
+    setError("");
+    setRefreshKey((current) => current + 1);
+  }
 
   function openAddForm() {
     setEditingReading(undefined);
@@ -81,12 +95,12 @@ export default function ReadingsPage() {
   function handleFormSuccess() {
     setIsFormOpen(false);
     setEditingReading(undefined);
-    setRefreshKey((current) => current + 1);
+    refreshReadings();
   }
 
   async function handleDelete(reading: Reading) {
     const confirmed = window.confirm(
-      `Delete the ${SLOT_LABELS[reading.slot]} reading from ${formatDate(reading.reading_date)}?`,
+      `Delete the ${SLOT_LABELS[reading.slot]} reading from ${formatDate(reading.reading_date)}?`
     );
 
     if (!confirmed) {
@@ -98,7 +112,7 @@ export default function ReadingsPage() {
 
     try {
       await deleteReading(reading.id);
-      setRefreshKey((current) => current + 1);
+      refreshReadings();
     } catch (err) {
       setActionError(getErrorMessage(err));
     } finally {
@@ -160,7 +174,7 @@ export default function ReadingsPage() {
 
           <button
             type="button"
-            onClick={() => setRefreshKey((current) => current + 1)}
+            onClick={refreshReadings}
             disabled={isLoading}
             aria-label="Refresh readings"
             className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
@@ -181,7 +195,7 @@ export default function ReadingsPage() {
             <p className="text-sm text-red-600">{error}</p>
             <button
               type="button"
-              onClick={() => setRefreshKey((current) => current + 1)}
+              onClick={refreshReadings}
               className="mt-3 text-sm font-semibold text-teal-700 hover:underline"
             >
               Try again
@@ -189,9 +203,7 @@ export default function ReadingsPage() {
           </div>
         ) : readings.length === 0 ? (
           <div className="p-12 text-center">
-            <h3 className="font-semibold text-slate-800">
-              No readings yet
-            </h3>
+            <h3 className="font-semibold text-slate-800">No readings yet</h3>
             <p className="mt-2 text-sm text-slate-500">
               Add your first glucose reading to get started.
             </p>

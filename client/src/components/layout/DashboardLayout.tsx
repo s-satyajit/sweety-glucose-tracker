@@ -1,7 +1,7 @@
 import { Activity, LayoutDashboard, ClipboardList, ChartNoAxesCombined, LogOut, Menu, X } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 
 const navigation = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -98,7 +98,7 @@ export default function DashboardLayout() {
           </button>
 
           <p className="text-sm font-medium text-slate-500">
-            Your personal health tracker
+            Health tracker
           </p>
 
           <div className="flex items-center gap-2">
