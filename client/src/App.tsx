@@ -7,6 +7,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import ReportsPage from "./pages/dashboard/ReportsPage";
 import ReadingsPage from "./pages/dashboard/ReadingsPage";
+import { Analytics } from '@vercel/analytics/react';
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Analytics />
     </Routes>
   );
 }
